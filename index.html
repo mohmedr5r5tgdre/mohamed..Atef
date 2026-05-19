@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Computer Skills Quiz - Moodle Style</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #fff;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        .header h3 { margin: 0 0 5px 0; color: #1177d1; }
+        .header p { margin: 0; color: #666; font-size: 14px; }
+        
+        .group-selectors {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn-group {
+            padding: 10px 20px;
+            background-color: #f8f9fa;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-group.active {
+            background-color: #1177d1;
+            color: white;
+            border-color: #1177d1;
+        }
+
+        .result-box {
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+            padding: 15px;
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .quiz-container {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        .question-block {
+            display: flex;
+            margin-bottom: 20px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        /* الجانب الأيسر - سمبل ومطابق للصورة */
+        .q-left {
+            width: 130px;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-right: 1px solid #ddd;
+            font-size: 12px;
+            color: #555;
+            flex-shrink: 0;
+            line-height: 1.6;
+        }
+        .q-num {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .q-status {
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .q-flag {
+            cursor: pointer;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 10px;
+            user-select: none;
+        }
+        .q-flag.flagged {
+            color: #d9381e;
+            font-weight: bold;
+        }
+
+        /* الجانب الأيمن - الألوان مطابقة تماماً */
+        .q-right {
+            flex-grow: 1;
+            padding: 20px;
+            background-color: #f4f7f9; /* اللون الأزرق الفاتح للمنصة */
+        }
+        .q-text {
+            font-size: 15px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+        .q-options {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .q-options li {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .q-options input {
+            cursor: pointer;
+            margin: 0;
+        }
+        .q-options label {
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .wrong-mark {
+            color: red;
+            font-weight: bold;
+            margin-left: 5px;
+            display: none;
+        }
+
+        .q-clear {
+            margin-top: 12px;
+            font-size: 13px;
+        }
+        .q-clear a {
+            color: #1177d1;
+            text-decoration: none;
+        }
+        .q-clear a:hover { text-decoration: underline; }
+
+        /* صندوق الإجابة الصحيحة البيج عند الخطأ */
+        .correct-answer-feedback {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #fcefdc; /* اللون التاه/البيج المطابق للصورة */
+            border-radius: 4px;
+            color: #825300;
+            font-size: 14px;
+            display: none;
+        }
+
+        /* أزرار التنقل */
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        .btn-nav {
+            padding: 10px 20px;
+            background: #1177d1;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .btn-nav:hover { background: #0056b3; }
+        .btn-submit { background-color: #28a745; }
+        .btn-submit:hover { background-color: #218838; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h3>Computer Skills Bank Exam</h3>
+        <p>By Mohamed Atef</p>
+    </div>
+
+    <div class="group-selectors" id="group-selectors-div">
+        <button class="btn-group active" onclick="changeGroup(1)">Group 1</button>
+        <button class="btn-group" onclick="changeGroup(2)">Group 2</button>
+        <button class="btn-group" onclick="changeGroup(3)">Group 3</button>
+    </div>
+
+    <div class="result-box" id="result-box"></div>
+
+    <div class="quiz-container" id="quiz-container">
+        </div>
+
+    <div class="nav-buttons">
+        <button class="btn-nav hidden" id="prev-btn" onclick="navigatePage(-1)">Previous page</button>
+        <button class="btn-nav" id="next-btn" onclick="navigatePage(1)">Next page</button>
+        <button class="btn-nav btn-submit hidden" id="submit-btn" onclick="submitQuiz()">Submit all and finish</button>
+    </div>
+
+<script>
+    // بنك الأسئلة الرئيسي مع تحديد الإجابة الصحيحة لكل سؤال
+    const rawQuestions = [
+        { q: "A network that connects devices within a limited geographical area, such as an office or home (Range: 100 m), is a:", options: [{t:"Wide Area Network (WAN)", c:false}, {t:"Local Area Network (LAN)", c:true}, {t:"Storage Area Network (SAN)", c:false}, {t:"Protocols", c:false}] },
+        { q: "Software and systems for structured data storage and management are called:", options: [{t:"Application Software", c:false}, {t:"Databases", c:true}, {t:"Storage Devices", c:false}, {t:"Encryption", c:false}] },
+        { q: "IT security components that protect systems, networks, and data from unauthorized access are known as:", options: [{t:"Protocols", c:false}, {t:"Databases", c:false}, {t:"Cybersecurity", c:true}, {t:"Human Resources", c:false}] },
+        { q: "What are Programming Languages used for?", options: [{t:"To perform specific tasks like word processing.", c:false}, {t:"To provide security and maintenance.", c:false}, {t:"To create software and applications.", c:true}, {t:"To manage hardware resources.", c:false}] },
+        { q: "The term for computers and devices connected together via communications devices and transmission media is:", options: [{t:"Network", c:true}, {t:"Server", c:false}, {t:"Database", c:false}, {t:"Protocol", c:false}] },
+        { q: "System software consists of programs that primarily do what?", options: [{t:"Run user-specific tasks.", c:false}, {t:"Convert programmer instructions.", c:false}, {t:"Control or maintain the operations of the computer and its devices.", c:true}, {t:"Handle hardware tasks.", c:false}] },
+        { q: "Which power option saves any open documents and programs to an Internal Hard Disk before removing power?", options: [{t:"Sleep mode", c:false}, {t:"Cold boot", c:false}, {t:"Restart", c:false}, {t:"Hibernate mode", c:true}] },
+        { q: "A multiprocessing operating system is defined as one that supports:", options: [{t:"Running multiple applications.", c:false}, {t:"Two or more processors running programs at the same time.", c:true}, {t:"The use of virtual memory.", c:false}, {t:"Foreground applications.", c:false}] },
+        { q: "Spooling helps improve the performance of:", options: [{t:"Printer", c:true}, {t:"Monitor", c:false}, {t:"Keyboard", c:false}, {t:"Mouse", c:false}] },
+        { q: "Which of the following symbols are used in the binary system?", options: [{t:"0 to 9", c:false}, {t:"0 and 1", c:true}, {t:"0 to 7", c:false}, {t:"0 to F", c:false}] },
+        { q: "Amazon Kindle is an example of:", options: [{t:"Smartphone", c:false}, {t:"E-book reader", c:true}, {t:"Smartwatch", c:false}, {t:"VR device", c:false}] },
+        { q: "Touchscreens are an example of:", options: [{t:"Output only", c:false}, {t:"Input only", c:false}, {t:"Both input and output", c:true}, {t:"Storage", c:false}] },
+        { q: "Which type of printer is described as reliable, quiet, inexpensive, and sprays ink at a high speed?", options: [{t:"Laser printer", c:false}, {t:"3D printer", c:false}, {t:"Thermal printer", c:false}, {t:"Ink-jet printer", c:true}] },
+        { q: "Cache memory is ________ than RAM.", options: [{t:"Faster", c:true}, {t:"Slower", c:false}, {t:"Same speed", c:false}, {t:"Removable", c:false}] },
+        { q: "ROM (Read-Only Memory) is a type of memory where the data:", options: [{t:"Is always volatile.", c:false}, {t:"Cannot be modified on most chips.", c:true}, {t:"Is stored using electrical charges.", c:false}, {t:"Is erased every power off.", c:false}] },
+        { q: "L1 cache is located:", options: [{t:"Inside the processor chip", c:true}, {t:"On the motherboard", c:false}, {t:"On the hard disk", c:false}, {t:"In external memory", c:false}] },
+        { q: "Clock speed is measured in:", options: [{t:"Megabytes", c:false}, {t:"Gigahertz", c:true}, {t:"Milliseconds", c:false}, {t:"Kilobytes", c:false}] },
+        { q: "A bus in a computer system is used for:", options: [{t:"Data transfer", c:true}, {t:"Cooling", c:false}, {t:"Storage", c:false}, {t:"Power management", c:false}] },
+        { q: "The control unit:", options: [{t:"Performs calculations", c:false}, {t:"Executes instructions in memory", c:true}, {t:"Stores data", c:false}, {t:"Displays information", c:false}] },
+        { q: "Fetching is the process of:", options: [{t:"Getting data from memory", c:true}, {t:"Performing arithmetic", c:false}, {t:"Displaying results", c:false}, {t:"Storing data", c:false}] },
+        { q: "Decoding is the process of:", options: [{t:"Executing programs", c:false}, {t:"Translating instructions", c:true}, {t:"Saving files", c:false}, {t:"Accessing Internet", c:false}] },
+        { q: "The two main components of a processor that work together are:", options: [{t:"Memory and Cache.", c:false}, {t:"Control Unit and Arithmetic Logic Unit (ALU).", c:true}, {t:"Video Card and Sound Card.", c:false}, {t:"Input and Output Devices.", c:false}] },
+        { q: "What are the four steps of the Machine Cycle in order?", options: [{t:"Decode, Fetch, Execute, Store.", c:false}, {t:"Execute, Store, Fetch, Decode.", c:false}, {t:"Fetch, Decode, Execute, Store.", c:true}, {t:"Store, Execute, Decode, Fetch.", c:false}] },
+        { q: "A key characteristic of RAM (Random Access Memory) is that it:", options: [{t:"Is nonvolatile.", c:false}, {t:"Can be read from and written to by the processor.", c:true}, {t:"Stores data using magnetic charges.", c:false}, {t:"Is programmed at manufacture.", c:false}] },
+        { q: "What makes DRAM chips volatile?", options: [{t:"Their speed of access.", c:false}, {t:"Their inability to be written.", c:false}, {t:"They lose their contents when power is removed.", c:true}, {t:"They use magnetic charges.", c:false}] },
+        { q: "Which chip retains information even when power is off?", options: [{t:"CMOS", c:true}, {t:"RAM", c:false}, {t:"DRAM", c:false}, {t:"Cache", c:false}] },
+        { q: "What is the process of sharing data, programs, and information between computers called?", options: [{t:"Connectivity", c:false}, {t:"Electronic Commerce", c:false}, {t:"Computer communications", c:true}, {t:"Videoconferencing", c:false}] },
+        { q: "Which network topology is characterized by all devices connecting directly to a central switch?", options: [{t:"Ring network", c:false}, {t:"Bus network", c:false}, {t:"Star network", c:true}, {t:"Tree network", c:false}] },
+        { q: "Which wireless technology uses high-frequency radio signals and has a range of ~45 meters?", options: [{t:"Bluetooth", c:false}, {t:"WiMax", c:false}, {t:"Wi-Fi (wireless fidelity)", c:true}, {t:"Infrared", c:false}] },
+        { q: "What is the primary purpose of the Global Positioning System (GPS)?", options: [{t:"To extend Wi-Fi range.", c:false}, {t:"To enable Internet on cells.", c:false}, {t:"To convert analog voice.", c:false}, {t:"To determine the geographic location of devices.", c:true}] },
+        { q: "What does the protocol DNS (Domain Name Service) primarily do?", options: [{t:"Breaks down packets.", c:false}, {t:"It resolves IP addresses to names.", c:true}, {t:"Basis for the Web.", c:false}, {t:"Secure version of HTTP.", c:false}] },
+        { q: "A Virtual Private Network (VPN) creates a secure connection by implementing:", options: [{t:"Modulation and Demodulation.", c:false}, {t:"Firewall filtering.", c:false}, {t:"Traffic Analysis.", c:false}, {t:"Tunneling and Encryption.", c:true}] },
+        { q: "What is the primary function of a Firewall in network security?", options: [{t:"Analyze incoming traffic.", c:false}, {t:"Create private connections.", c:false}, {t:"Control access to the network and protect against external threats.", c:true}, {t:"Convert analog signals.", c:false}] },
+        { q: "What is the definition of cybercrime?", options: [{t:"A physical theft.", c:false}, {t:"An online or Internet-based illegal act.", c:true}, {t:"Hardware failure.", c:false}, {t:"Improving network security.", c:false}] },
+        { q: "Which program hides within or looks like a legitimate program?", options: [{t:"Worm", c:false}, {t:"Rootkit", c:false}, {t:"Trojan Horse", c:true}, {t:"Firewall", c:false}] }
+    ];
+
+    // تكبير حجم البنك ليكون 105 سؤال عشان نقسمهم 3 مجموعات بالظبط لغرض التيست والتشغيل التلقائي
+    let totalPool = [];
+    while(totalPool.length < 105) {
+        totalPool = totalPool.concat(JSON.parse(JSON.stringify(rawQuestions)));
+    }
+    totalPool = totalPool.slice(0, 105);
+
+    // دالة لخبطة المصفوفات
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // لخبطة البنك بالكامل قبل التقسيم
+    shuffle(totalPool);
+
+    // تقسيم الـ 105 سؤال على 3 مجموعات (كل مجموعة 35)
+    const groups = {
+        1: totalPool.slice(0, 35),
+        2: totalPool.slice(35, 70),
+        3: totalPool.slice(70, 105)
+    };
+
+    let currentGroup = 1;
+    let currentPage = 0;
+    const qPerPage = 5;
+    let answersState = {}; // لتخزين إجابات الطالب
+    let flaggedState = {}; // لتخزين الأسئلة المعلمة بـ Flag
+    let isSubmitted = false;
+
+    // تهيئة وتجهيز الأسئلة (لخبطة الاختيارات داخلياً لكل سؤال)
+    for (let g in groups) {
+        groups[g].forEach(item => {
+            shuffle(item.options);
+        });
+    }
+
+    function changeGroup(gNum) {
+        if(isSubmitted && !confirm("Changing groups will reset your current exam review. Continue?")) return;
+        currentGroup = gNum;
+        currentPage = 0;
+        answersState = {};
+        flaggedState = {};
+        isSubmitted = false;
+        
+        document.getElementById('result-box').style.display = 'none';
+        document.getElementById('group-selectors-div').classList.remove('hidden');
+        
+        // إعادة اللخبطة عند اختيار مجموعة جديدة لضمان عدم التكرار
+        shuffle(groups[currentGroup]);
+        groups[currentGroup].forEach(item => shuffle(item.options));
+
+        document.querySelectorAll('.btn-group').forEach((btn, i) => {
+            btn.classList.toggle('active', (i + 1) === gNum);
+        });
+        
+        renderQuiz();
+    }
+
+    function renderQuiz() {
+        const container = document.getElementById('quiz-container');
+        container.innerHTML = '';
+
+        const startIdx = currentPage * qPerPage;
+        const endIdx = isSubmitted ? 35 : startIdx + qPerPage; // في وضع المراجعة اعرض الـ 35 سؤال تحت بعض
+
+        const questionsToRender = isSubmitted ? groups[currentGroup] : groups[currentGroup].slice(startIdx, endIdx);
+
+        questionsToRender.forEach((qObj, loopIdx) => {
+            const globalIdx = isSubmitted ? loopIdx : startIdx + loopIdx;
+            
+            const letters = ['a', 'b', 'c', 'd'];
+            let optionsHtml = '';
+            let savedAns = answersState[globalIdx];
+            let isCorrectValue = false;
+            let correctText = '';
+
+            qObj.options.forEach((opt, oIdx) => {
+                let isChecked = savedAns === oIdx ? 'checked' : '';
+                let showX = (isSubmitted && savedAns === oIdx && !opt.c) ? 'inline' : 'none';
+                
+                if(opt.c) correctText = `${letters[oIdx]}. ${opt.t}`;
+                if(savedAns === oIdx && opt.c) isCorrectValue = true;
+
+                optionsHtml += `
+                    <li>
+                        <label>
+                            <input type="radio" name="question_${globalIdx}" value="${oIdx}" ${isChecked} 
+                                   onchange="saveAnswer(${globalIdx}, ${oIdx})" ${isSubmitted ? 'disabled' : ''}>
+                            <span>${letters[oIdx]}. ${opt.t}</span>
+                            <span class="wrong-mark" style="display: ${showX}">❌</span>
+                        </label>
+                    </li>
+                `;
+            });
+
+            // تحديد حالة السؤال في الجانب الشمال
+            let statusText = "Not yet answered";
+            if (savedAns !== undefined) statusText = "Answer saved";
+            if (isSubmitted) statusText = isCorrectValue ? "Correct" : "Incorrect";
+
+            let isFlagged = flaggedState[globalIdx] ? 'flagged' : '';
+
+            container.innerHTML += `
+                <div class="question-block">
+                    <div class="q-left">
+                        <div class="q-num">Question ${globalIdx + 1}</div>
+                        <div class="q-status" id="status_${globalIdx}">${statusText}</div>
+                        <div class="q-grade">Marked out of 1.00</div>
+                        <div class="q-flag ${isFlagged}" onclick="toggleFlag(${globalIdx}, this)">
+                            <span>⚑</span> Flag question
+                        </div>
+                    </div>
+                    <div class="q-right">
+                        <div class="q-text">${qObj.q}</div>
+                        <ul class="q-options">
+                            ${optionsHtml}
+                        </ul>
+                        <div class="q-clear" id="clear_${globalIdx}">
+                            ${isSubmitted ? '' : `<a href="javascript:void(0)" onclick="clearChoice(${globalIdx})">Clear my choice</a>`}
+                        </div>
+                        <div class="correct-answer-feedback" style="display: ${(isSubmitted && !isCorrectValue) ? 'block' : 'none'}">
+                            The correct answer is: ${correctText}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        updateNavButtons();
+    }
+
+    function saveAnswer(qIdx, oIdx) {
+        answersState[qIdx] = oIdx;
+        document.getElementById(`status_${qIdx}`).innerText = "Answer saved";
+    }
+
+    function clearChoice(qIdx) {
+        delete answersState[qIdx];
+        document.getElementById(`status_${qIdx}`).innerText = "Not yet answered";
+        const radios = document.getElementsByName(`question_${qIdx}`);
+        radios.forEach(r => r.checked = false);
+    }
+
+    function toggleFlag(qIdx, element) {
+        if(flaggedState[qIdx]) {
+            delete flaggedState[qIdx];
+            element.classList.remove('flagged');
+        } else {
+            flaggedState[qIdx] = true;
+            element.classList.add('flagged');
+        }
+    }
+
+    function navigatePage(direction) {
+        currentPage += direction;
+        renderQuiz();
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function updateNavButtons() {
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+
+        if (isSubmitted) {
+            prevBtn.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            submitBtn.classList.add('hidden');
+            return;
+        }
+
+        prevBtn.classList.toggle('hidden', currentPage === 0);
+        
+        // اخر صفحة في الـ 35 سؤال (بما ان كل صفحة فيها 5 أسئلة، يبقا عندنا 7 صفحات من 0 لـ 6)
+        if (currentPage === 6) {
+            nextBtn.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+        } else {
+            nextBtn.classList.remove('hidden');
+            submitBtn.classList.add('hidden');
+        }
+    }
+
+    function submitQuiz() {
+        if(!confirm("Are you sure you want to submit and finish?")) return;
+        
+        isSubmitted = true;
+        let score = 0;
+        const currentQuestions = groups[currentGroup];
+
+        currentQuestions.forEach((qObj, idx) => {
+            let userAns = answersState[idx];
+            if(userAns !== undefined && qObj.options[userAns].c) {
+                score++;
+            }
+        });
+
+        // إظهار صندوق النتيجة فوق
+        const resultBox = document.getElementById('result-box');
+        resultBox.innerHTML = `Your score is: ${score} / 35 (${((score/35)*100).toFixed(1)}%)`;
+        resultBox.style.display = 'block';
+        
+        // إخفاء أزرار اختيار المجموعات أثناء المراجعة
+        document.getElementById('group-selectors-div').classList.add('hidden');
+
+        // إعادة الرندرة لعرض كل الأسئلة الـ 35 مع التصحيح الإجباري والغلط
+        renderQuiz();
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    // تشغيل المجموعة الأولى تلقائياً عند الفتح
+    renderQuiz();
+</script>
+</body>
+</html>
